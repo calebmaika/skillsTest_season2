@@ -332,8 +332,26 @@ def registrations():
         JOIn events e ON r.evCode = e.evCode
         ORDER BY r.regDate DESC  
     ''').fetchall()
+
+    stats = conn.execute('''
+        SELECT 
+            COUNT(*) as record_count,
+            SUM(r.regFPaid) as total_paid,
+            SUM(e.evRFee - r.regFPaid) as total_discount
+        FROM registration r
+        JOIN events e ON r.evCode = e.evCode
+    ''').fetchone()
     conn.close()
-    return render_template('registrations.html',registrations=registrations)
+
+    record_count = stats['record_count'] if stats['record_count'] else 0
+    total_paid = stats['total_paid'] if stats ['total_paid'] else 0.0
+    total_discount = stats['total_discount'] if stats ['total_discount'] else 0.0
+    return render_template('registrations.html',
+                           registrations=registrations,
+                           record_count=record_count,
+                           total_paid=total_paid,
+                           total_discount=total_discount)
+
     
 
 #initialize db and run

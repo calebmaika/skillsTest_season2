@@ -16,8 +16,8 @@
             <tr>
                 <th>Participant</th>
                 <th>Event</th>
-                <th>Registration Date</th>
-                <th>Amount Paid</th>
+                <th>Reg Date</th>
+                <th>Fee Paid</th>
                 <th>Payment Mode</th>
             </tr>
         </thead>
@@ -33,6 +33,13 @@
             {% endfor %}
         </tbody>
     </table>
+    <br>
+    <div style="background: #eef4ff; padding: 15px; border-radius: 5px; margin-bottom: 20px;">
+        <h3>Registration Statistics</h3>
+        <p><strong>Total Records:</strong> {{ record_count }}</p>
+        <p><strong>Total Registration Fees Paid:</strong> ${{ "%.2f"|format(total_paid) }}</p>
+        <p><strong>Total Discount Amount:</strong> ${{ "%.2f"|format(total_discount) }}</p>
+    </div>
 {% else %}
     <p>No registration records found.</p>
 {% endif %}
