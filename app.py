@@ -46,11 +46,11 @@ def index():
     else:
         events = conn.execute("SELECT * FROM events ORDER BY evDate").fetchall()
     conn.close()
-    return render_template('index.html', events=events, search_query = query)
+    return render_template('index.html', events=events, search_query=query)
     
-
+###crud event
 #add new event
-@app.route('/add', methods=['GET', 'POST'])
+@app.route('/event/add', methods=['GET', 'POST'])
 def add_event():
     if request.method == 'POST':
         evName = request.form['evName'].strip()
@@ -68,7 +68,7 @@ def add_event():
                     raise ValueError("Negative number is not allowed")
             except ValueError:
                 flash('Registration fee must be a valid number >= 0', 'error')
-                return render_template('add_event.html')
+                return render_template('add_events.html')
             
             conn = get_db_connection()
             conn.execute(
@@ -85,9 +85,9 @@ def add_event():
     return render_template('add_events.html')
 
 #edit
-@app.route('/edit/<int:evCode>', methods=['GET', 'POST'])
+@app.route('/event/edit/<int:evCode>', methods=['GET', 'POST'])
 def edit_event(evCode):
-    conn = get_db_connection
+    conn = get_db_connection()
     event = conn.execute('SELECT * FROM events WHERE evCode = ?',(evCode,)).fetchone()
     if event is None:
         conn.close()
@@ -122,10 +122,10 @@ def edit_event(evCode):
             return redirect(url_for('index'))
 
     conn.close()
-    return render_template('edit_event.html', event = event)
+    return render_template('edit_events.html', event = event)
 
 #delete
-@app.route('/delete/<int:evCode>', methods=['POST'])
+@app.route('/event/delete/<int:evCode>', methods=['POST'])
 def delete_event(evCode):
     conn = get_db_connection()
     conn.execute('DELETE FROM events WHERE evCode = ?',(evCode,))
@@ -134,8 +134,153 @@ def delete_event(evCode):
     flash('Event deleted','success')
     return redirect(url_for('index'))
 
+
+###crud participants
+#create table for participants if not exist
+def create_participants_table():
+    conn = sqlite3.connect(DATABASE)
+    cursor = conn.cursor()
+    cursor.execute('''
+        CREATE TABLE IF NOT EXISTS participants(
+            partID INTEGER PRIMARY KEY AUTOINCREMENT,
+            evCode INTEGER,
+            partfName TEXT NOT NULL,
+            partlName TEXT NOT NULL,
+            partDRate REAL NOT NULL,
+            FOREIGN KEY (evCode) REFERENCES events(evCode)
+        )
+    ''')
+
+    conn.commit()
+    conn.close()
+
+@app.route('/participants')
+def participants():
+    query = request.args.get('search', '').strip()
+
+    conn = get_db_connection()
+    if query:
+        #search event name or event venue
+        participants = conn.execute('''
+            SELECT * FROM participants
+            WHERE partfName LIKE ? OR partlName LIKE ?
+            ORDER BY partlName
+        ''',(f'%{query}%', f'%{query}%')).fetchall()
+
+    else:
+        participants = conn.execute("SELECT * FROM participants ORDER BY partlName").fetchall()
+    conn.close()
+    return render_template('participants.html', participants=participants, search_query=query)
+    
+
+#add
+@app.route('/participants/add', methods=['GET', 'POST'])
+def add_participants():
+    if request.method == 'POST':
+        # partID = request.form['partID'].strip()
+        #evCode = request.form['evCode']
+        partfName = request.form['partfName'].strip()
+        partlName = request.form['partlName'].strip()
+        partDRate = request.form['partDRate']
+
+        if not partfName or not partlName or not partDRate:
+            flash('All fields are required','error')
+        else:
+            try:
+                partDRate = float(partDRate)
+                if partDRate < 0:
+                    raise ValueError("Negative number is not allowed")
+            except ValueError:
+                flash("Discount Rate must be >= 0",'error')
+                return render_template('add_participants.html')
+
+            conn = get_db_connection()
+            conn.execute(
+                'INSERT INTO participants(partfName, partlName, partDRate) VALUES(?,?,?)',
+                (partfName, partlName, partDRate)
+            )
+
+            conn.commit()
+            conn.close()
+            
+            flash('New participant added','success')
+            return redirect(url_for('participants'))
+    
+    return render_template('add_participants.html')
+
+#edit participant
+@app.route('/participants/edit/<int:partID>', methods = ['GET', 'POST'])
+def edit_participants(partID):
+    conn = get_db_connection()
+    participant = conn.execute('SELECT * FROM participants WHERE partID = ?',(partID,)).fetchone()
+
+    if participant is None:
+        conn.close()
+        flash("Participant not found",'error')
+        return redirect(url_for('participants'))
+
+    if request.method == 'POST':
+        partfName = request.form['partfName'].strip()
+        partlName = request.form['partlName'].strip()
+        partDRate = request.form['partDRate']
+
+        if not partfName or not partlName or not partDRate:
+            flash('All fields are required','error')
+        else:
+            try:
+                partDRate = float(partDRate)
+                if partDRate < 0:
+                    raise ValueError("Negative number is not allowed",'error')
+            except ValueError:
+                flash("Discount Rate must be >= 0",'error')
+                render_template('edit_participants.html')
+
+            conn.execute(
+                'UPDATE participants SET partfName = ?, partlName = ?, partDRate = ? WHERE partID = ?',
+                (partfName,partlName,partDRate,partID)
+            )
+
+            conn.commit()
+            conn.close()
+            flash('Participant updated successfully','success')
+            return redirect(url_for('participants'))
+
+    return render_template('edit_participants.html', participant = participant)
+
+#delete participant
+@app.route('/participants/delete/<int:partID>', methods = ['POST'])
+def delete_participants(partID):
+    conn = get_db_connection()
+    conn.execute(
+        'DELETE FROM participants WHERE partID = ?',(partID,)
+    )
+    conn.commit()
+    conn.close()
+    flash('Participant deleted successfully','success')
+    return redirect(url_for('participants'))
+
+###registration
+def create_registration_table():
+    conn = sqlite3.connect(DATABASE)
+    cursor = conn.cursor()
+    cursor.execute('''
+        CREATE TABLE IF NOT EXISTS registartion(
+            regCode INTEGER PRIMARY KEY AUTOINCREMENT,
+            partID INTEGER,
+            regDate REAL NOT NULL,
+            regFPaid REAL NOT NULL,
+            regPMode TEXT NOT NULL,
+            FOREIGN KEY (partID) REFERENCES participants(partID)
+        )
+    ''')
+
+    conn.commit()
+    conn.close()
+
+
 #initialize db and run
 if __name__ == '__main__':
     create_table()
+    create_participants_table()
 
     app.run(debug=True)

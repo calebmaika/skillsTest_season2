@@ -1,0 +1,73 @@
+<!-- templates/index.html -->
+{% extends "base.html" %}
+
+{% block title %}All Events{% endblock %}
+
+{% block content %}
+
+<style>
+    a {
+        color: white;
+        text-decoration: none;
+        background: #3a5a80;
+        padding: 8px 16px;
+        border-radius: 4px;
+        font-weight: bold;
+        
+    }
+     a:hover {
+        background: #2c4b6e;
+    }
+</style>
+<div>
+    <h2>All Events</h2>
+    <a href="{{ url_for('add_event') }}">+ Add Event</a>
+</div>
+
+<!-- Search Form -->
+<form method="GET" class="search-form">
+    <input type="text" name="search" placeholder="Search by name or venue..." 
+           value="{{ search_query or '' }}">
+    <button type="submit" class="btn btn-edit">Search</button>
+    {% if search_query %}
+        <a href="{{ url_for('index') }}" class="btn btn-back">Clear Search</a>
+    {% endif %}
+</form>
+
+{% if events %}
+    <table>
+        <thead>
+            <tr>
+                <!-- <th>Code</th> -->
+                <th>Name</th>
+                <th>Date</th>
+                <th>Venue</th>
+                <th>Fee ($)</th>
+                <th>Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for event in events %}
+            <tr>
+                <!-- <td>{{ event.evCode }}</td> -->
+                <td>{{ event.evName }}</td>
+                <td>{{ event.evDate }}</td>
+                <td>{{ event.evVenue }}</td>
+                <td>{{ "%.2f"|format(event.evRFee) }}</td>
+                <td>
+                    <a href="{{ url_for('edit_event', evCode=event.evCode) }}" class="btn btn-edit">Edit</a>
+                    <form method="POST" action="{{ url_for('delete_event', evCode=event.evCode) }}" style="display:inline;">
+                        <button type="submit" class="btn btn-delete" 
+                                onclick="return confirm('Delete this event? This cannot be undone.')">
+                            Delete
+                        </button>
+                    </form>
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+{% else %}
+    <p>No events found. {% if search_query %}Try a different search.{% else %}Add one now!{% endif %}</p>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,31 @@
+<!-- templates/edit_event.html -->
+{% extends "base.html" %}
+
+{% block title %}Edit Participant{% endblock %}
+
+{% block content %}
+<h2>Edit participant</h2>
+
+<form method="POST">
+    <div class="form-group">
+        <label for="partfName">First Name:</label>
+        <input type="text" id="partfName" name="partfName" value="{{ participant.partfName }}" required>
+    </div>
+
+    <div class="form-group">
+        <label for="partlName">Last Name:</label>
+        <input type="text" id="partlName" name="partlName" value="{{ participant.partlName }}" required>
+    </div>
+
+    <div class="form-group">
+        <label for="partDRate">Discount Rate:</label>
+        <input type="number" id="partDRate" name="partDRate" step="0.01" min="0" 
+               value="{{ participant.partDRate }}" required>
+    </div>
+
+    <div class="form-actions">
+        <button type="submit" class="btn btn-edit">Update Event</button>
+        <a href="{{ url_for('participants') }}" class="btn btn-back">Cancel</a>
+    </div>
+</form>
+{% endblock %}

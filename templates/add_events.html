@@ -1,0 +1,35 @@
+<!-- templates/add_event.html -->
+{% extends "base.html" %}
+
+{% block title %}Add New Event{% endblock %}
+
+{% block content %}
+<h2>Add New Event</h2>
+
+<form method="POST">
+    <div class="form-group">
+        <label for="evName">Event Name:</label>
+        <input type="text" id="evName" name="evName" required>
+    </div>
+
+    <div class="form-group">
+        <label for="evDate">Date:</label>
+        <input type="date" id="evDate" name="evDate" required>
+    </div>
+
+    <div class="form-group">
+        <label for="evVenue">Venue:</label>
+        <input type="text" id="evVenue" name="evVenue" required>
+    </div>
+
+    <div class="form-group">
+        <label for="evRFee">Registration Fee ($):</label>
+        <input type="number" id="evRFee" name="evRFee" step="0.01" min="0" required>
+    </div>
+
+    <div class="form-actions">
+        <button type="submit" class="btn btn-edit">Save Event</button>
+        <a href="{{ url_for('index') }}" class="btn btn-back">Cancel</a>
+    </div>
+</form>
+{% endblock %}
