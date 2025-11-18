@@ -1,6 +1,7 @@
 from flask import Flask, render_template, request, redirect, url_for, flash
 import sqlite3
 import os
+from datetime import datetime
 
 app = Flask(__name__)
 app.secret_key = 'maika'
@@ -264,23 +265,81 @@ def create_registration_table():
     conn = sqlite3.connect(DATABASE)
     cursor = conn.cursor()
     cursor.execute('''
-        CREATE TABLE IF NOT EXISTS registartion(
+        CREATE TABLE IF NOT EXISTS registration(
             regCode INTEGER PRIMARY KEY AUTOINCREMENT,
             partID INTEGER,
+            evCode INTEGER,
             regDate REAL NOT NULL,
             regFPaid REAL NOT NULL,
             regPMode TEXT NOT NULL,
-            FOREIGN KEY (partID) REFERENCES participants(partID)
+            FOREIGN KEY (partID) REFERENCES participants(partID),
+            FOREIGN KEY (evCode) REFERENCES events(evCode)
         )
     ''')
 
     conn.commit()
     conn.close()
 
+@app.route('/register', methods = ['GET','POST'])
+def register():
+    conn = get_db_connection()
+    events = conn.execute('SELECT * FROM events ORDER BY evName').fetchall()
+    participants = conn.execute('SELECT * FROM participants ORDER BY partlName').fetchall()
+    conn.close()
+
+    if request.method == 'POST':
+        partID = request.form['partID']
+        evCode = request.form['evCode']
+        regPMode = request.form['regPMode']
+
+        conn = get_db_connection()
+        participant = conn.execute("SELECT partDRate FROM participants WHERE partID =?",(partID,)).fetchone()
+        event = conn.execute("SELECT evRFee FROM events WHERE evCode = ?",(evCode,)).fetchone()
+
+        if not participant or not event:
+            flash('Invalid participant or event','error')
+            conn.close()
+            return render_template('register.html', events=events, participants=participants)
+            
+        discount_rate = participant['partDRate']
+        event_fee = event['evRFee']
+
+        
+        regFPaid = event_fee - discount_rate
+
+        regDate = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+        conn.execute(
+            "INSERT INTO registration (partID, evCode, regDate, regFPaid, regPMode) VALUES(?,?,?,?,?)",
+            (partID, evCode, regDate, regFPaid, regPMode)
+        )
+
+        conn.commit()
+        conn.close()
+
+        flash(f'Registration successful! Amount Paid: ${regFPaid:.2f}','success')
+        return redirect(url_for('registrations'))
+    
+    return render_template('register.html', events=events, participants=participants)
+
+
+@app.route('/registrations')
+def registrations():
+    conn = get_db_connection()
+    registrations = conn.execute('''
+        SELECT r.*, p.partfName, p.partlName, e.evName
+        FROM registration r
+        JOIN participants p ON r.partID = p.partID
+        JOIn events e ON r.evCode = e.evCode
+        ORDER BY r.regDate DESC  
+    ''').fetchall()
+    conn.close()
+    return render_template('registrations.html',registrations=registrations)
+    
 
 #initialize db and run
 if __name__ == '__main__':
     create_table()
     create_participants_table()
+    create_registration_table()
 
     app.run(debug=True)

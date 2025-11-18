@@ -1,0 +1,39 @@
+<!-- templates/registrations.html -->
+{% extends "base.html" %}
+
+{% block title %}Registration Records{% endblock %}
+
+{% block content %}
+<h2>Registration Records</h2>
+
+<div style="margin-bottom: 20px;">
+    <a href="{{ url_for('register') }}" class="btn btn-edit">Register New Participant</a>
+</div>
+
+{% if registrations %}
+    <table>
+        <thead>
+            <tr>
+                <th>Participant</th>
+                <th>Event</th>
+                <th>Registration Date</th>
+                <th>Amount Paid</th>
+                <th>Payment Mode</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for reg in registrations %}
+            <tr>
+                <td>{{ reg.partfName }} {{ reg.partlName }}</td>
+                <td>{{ reg.evName }}</td>
+                <td>{{ reg.regDate }}</td>
+                <td>${{ "%.2f"|format(reg.regFPaid) }}</td>
+                <td>{{ reg.regPMode }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+{% else %}
+    <p>No registration records found.</p>
+{% endif %}
+{% endblock %}

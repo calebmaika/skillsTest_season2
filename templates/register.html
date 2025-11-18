@@ -1,0 +1,50 @@
+<!-- templates/register.html -->
+{% extends "base.html" %}
+
+{% block title %}Register Participant{% endblock %}
+
+{% block content %}
+<h2>Register Participant for Event</h2>
+
+<form method="POST">
+    <div class="form-group">
+        <label for="partID">Participant:</label>
+        <select name="partID" id="partID" required>
+            <option value="">Select a participant</option>
+            {% for participant in participants %}
+                <option value="{{ participant.partID }}">
+                    {{ participant.partfName }} {{ participant.partlName }}
+                </option>
+            {% endfor %}
+        </select>
+    </div>
+
+    <div class="form-group">
+        <label for="evCode">Event:</label>
+        <select name="evCode" id="evCode" required>
+            <option value="">Select an event</option>
+            {% for event in events %}
+                <option value="{{ event.evCode }}">
+                    {{ event.evName }} ({{ event.evDate }}) - ${{ "%.2f"|format(event.evRFee) }}
+                </option>
+            {% endfor %}
+        </select>
+    </div>
+
+    <div class="form-group">
+        <label for="regPMode">Payment Mode:</label>
+        <select name="regPMode" id="regPMode" required>
+            <option value="Cash">Cash</option>
+            <option value="Credit Card">Credit Card</option>
+            <option value="Debit Card">Debit Card</option>
+            <option value="Bank Transfer">Bank Transfer</option>
+            <option value="Check">Check</option>
+        </select>
+    </div>
+
+    <div class="form-actions">
+        <button type="submit" class="btn btn-edit">Register Participant</button>
+        <a href="{{ url_for('index') }}" class="btn btn-back">Back to Events</a>
+    </div>
+</form>
+{% endblock %}
